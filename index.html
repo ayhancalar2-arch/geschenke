@@ -198,6 +198,40 @@
   }
 
   if (AUTO) timer = setTimeout(automatik, 1500);
+
+  /* ========= GESCHENK = LISTE ROLLT AUF =========
+     Verbindet sich mit TikFinity auf dem Laptop.
+     Kommt ein Geschenk rein, rollt die Liste sofort auf.
+  ================================================ */
+  const BEI_GESCHENK = true;
+  const BEI_GESCHENK_SEKUNDEN = 15;  // so lange offen nach einem Geschenk
+
+  let geschenkTimer = null;
+  function geschenkKam() {
+    clearTimeout(timer);
+    clearTimeout(geschenkTimer);
+    if (!box.classList.contains("offen")) oeffnen();
+    geschenkTimer = setTimeout(() => {
+      schliessen();
+      if (AUTO) timer = setTimeout(automatik, ZU_SEKUNDEN * 1000);
+    }, BEI_GESCHENK_SEKUNDEN * 1000);
+  }
+
+  function verbinden() {
+    let ws;
+    try { ws = new WebSocket("ws://localhost:21213/"); }
+    catch (e) { setTimeout(verbinden, 5000); return; }
+    ws.onmessage = (m) => {
+      try {
+        const d = JSON.parse(m.data);
+        const art = String(d.event || d.type || "").toLowerCase();
+        if (art.includes("gift")) geschenkKam();
+      } catch (e) {}
+    };
+    ws.onclose = () => setTimeout(verbinden, 5000);
+    ws.onerror = () => { try { ws.close(); } catch (e) {} };
+  }
+  if (BEI_GESCHENK) verbinden();
 </script>
 </body>
 </html>
