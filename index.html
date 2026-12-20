@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<title>Geschenke-Liste Overlay</title>
+<style>
+  /* ========= HIER EINFACH ANPASSEN ========= */
+  :root {
+    --farbe1: #ff2d75;   /* Hauptfarbe (pink) */
+    --farbe2: #7b2dff;   /* zweite Farbe (lila) */
+    --breite: 340px;     /* Breite der Liste */
+  }
+  /* ========================================= */
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    font-family: "Segoe UI", Arial, sans-serif;
+    overflow: hidden;
+  }
+  .box {
+    width: var(--breite);
+    margin: 16px;
+    user-select: none;
+  }
+  .kopf {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 18px;
+    border-radius: 16px;
+    background: linear-gradient(90deg, var(--farbe1), var(--farbe2));
+    color: #fff;
+    font-weight: 800;
+    font-size: 22px;
+    letter-spacing: 1px;
+    cursor: pointer;
+    box-shadow: 0 4px 18px rgba(0,0,0,.45);
+    position: relative;
+    z-index: 2;
+  }
+  .pfeil {
+    transition: transform .5s ease;
+    font-size: 18px;
+  }
+  .box.offen .pfeil { transform: rotate(180deg); }
+
+  .liste {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    margin-top: -14px;
+    padding-top: 14px;
+  }
+  .eintrag {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 8px;
+    padding: 10px 14px;
+    border-radius: 14px;
+    background: rgba(15, 10, 30, .85);
+    border: 2px solid rgba(255,255,255,.12);
+    color: #fff;
+    box-shadow: 0 3px 12px rgba(0,0,0,.4);
+    transform-origin: top center;
+
+    /* zu: eingerollt */
+    opacity: 0;
+    transform: translateY(-30px) scaleY(.2);
+    max-height: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    margin-top: 0;
+    border-width: 0;
+    transition:
+      opacity .35s ease,
+      transform .35s ease,
+      max-height .35s ease,
+      padding .35s ease,
+      margin .35s ease;
+  }
+  .box.offen .eintrag {
+    opacity: 1;
+    transform: translateY(0) scaleY(1);
+    max-height: 80px;
+    padding-top: 10px;
+    padding-bottom: 10px;
+    margin-top: 8px;
+    border-width: 2px;
+  }
+  .symbol {
+    font-size: 30px;
+    width: 40px;
+    text-align: center;
+    flex-shrink: 0;
+  }
+  .text { flex: 1; min-width: 0; }
+  .name {
+    font-weight: 700;
+    font-size: 17px;
+  }
+  .aktion {
+    font-size: 14px;
+    color: #d9c8ff;
+  }
+  .muenzen {
+    font-weight: 800;
+    font-size: 15px;
+    color: #ffd84d;
+    white-space: nowrap;
+  }
+</style>
+</head>
+<body>
+
+<div class="box" id="box">
+  <div class="kopf" id="kopf">
+    <span>🎁 GESCHENKE</span>
+    <span class="pfeil">▼</span>
+  </div>
+  <ul class="liste" id="liste"></ul>
+</div>
+
+<script>
+  /* ========= HIER DEINE GESCHENKE EINTRAGEN =========
+     symbol  = Emoji
+     name    = Name vom Geschenk
+     muenzen = wie viele Münzen
+     aktion  = was dann passiert
+  ===================================================== */
+  const GESCHENKE = [
+    { symbol: "🌹", name: "Rose",         muenzen: 1,   aktion: "Danke-Sound" },
+    { symbol: "🫰", name: "Finger Heart", muenzen: 5,   aktion: "Herzen auf dem Bildschirm" },
+    { symbol: "🍩", name: "Donut",        muenzen: 30,  aktion: "Ich muss springen" },
+    { symbol: "🧢", name: "Cap",          muenzen: 99,  aktion: "Nur Nahkampf für 1 Minute" },
+    { symbol: "🌌", name: "Galaxy",       muenzen: 1000, aktion: "Du darfst die nächste Waffe wählen" }
+  ];
+
+  /* ========= AUTOMATIK =========
+     Im Live können Zuschauer nicht klicken.
+     Darum rollt die Liste auch von selbst auf und zu.
+     AUTO = false  -> nur mit Klick
+  ================================ */
+  const AUTO = true;
+  const OFFEN_SEKUNDEN = 15;   // so lange bleibt sie offen
+  const ZU_SEKUNDEN    = 45;   // so lange bleibt sie zu
+
+  /* ---- ab hier nichts ändern ---- */
+  const box = document.getElementById("box");
+  const liste = document.getElementById("liste");
+  const n = GESCHENKE.length;
+
+  GESCHENKE.forEach(g => {
+    const li = document.createElement("li");
+    li.className = "eintrag";
+    li.innerHTML =
+      '<div class="symbol">' + g.symbol + '</div>' +
+      '<div class="text"><div class="name">' + g.name + '</div>' +
+      '<div class="aktion">' + g.aktion + '</div></div>' +
+      '<div class="muenzen">🪙 ' + g.muenzen + '</div>';
+    liste.appendChild(li);
+  });
+  const eintraege = Array.from(liste.children);
+
+  function setzeVerzoegerung(aufrollen) {
+    eintraege.forEach((el, i) => {
+      // aufrollen: von oben nach unten / zurollen: von unten nach oben
+      const stufe = aufrollen ? i : (n - 1 - i);
+      el.style.transitionDelay = (stufe * 0.12) + "s";
+    });
+  }
+
+  function oeffnen()  { setzeVerzoegerung(true);  box.classList.add("offen"); }
+  function schliessen(){ setzeVerzoegerung(false); box.classList.remove("offen"); }
+  function umschalten(){ box.classList.contains("offen") ? schliessen() : oeffnen(); }
+
+  document.getElementById("kopf").addEventListener("click", () => {
+    umschalten();
+    if (AUTO) neuStarten();
+  });
+
+  let timer = null;
+  function automatik() {
+    if (box.classList.contains("offen")) {
+      schliessen();
+      timer = setTimeout(automatik, ZU_SEKUNDEN * 1000);
+    } else {
+      oeffnen();
+      timer = setTimeout(automatik, OFFEN_SEKUNDEN * 1000);
+    }
+  }
+  function neuStarten() {
+    clearTimeout(timer);
+    const offen = box.classList.contains("offen");
+    timer = setTimeout(automatik, (offen ? OFFEN_SEKUNDEN : ZU_SEKUNDEN) * 1000);
+  }
+
+  if (AUTO) timer = setTimeout(automatik, 1500);
+</script>
+</body>
+</html>
