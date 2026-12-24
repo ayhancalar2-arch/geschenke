@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<title>Münzen-Ziel Overlay</title>
+<title>Geschenke-Ziel Overlay</title>
 <style>
   /* Einstellungen auch per Link möglich: ziel.html?ziel=500&titel=Mein%20Ziel */
   html, body { margin:0; padding:0; background:transparent; overflow:hidden;
@@ -38,7 +38,7 @@
 </head>
 <body>
 <div class="wrap" id="wrap">
-  <div class="titel"><span id="titel">🎯 MEIN ZIEL: BALKEN VOLLMACHEN!</span><span class="zahl" id="zahl">0 / 500 🪙</span></div>
+  <div class="titel"><span id="titel">🎯 ZIELE</span><span class="zahl" id="zahl">0 / 50 🎁</span></div>
   <div class="bahn">
     <div class="fuellung" id="fuellung"></div>
     <div class="prozent" id="prozent">0 %</div>
@@ -49,8 +49,8 @@
 <script>
   /* ========= HIER EINFACH ANPASSEN ========= */
   const p = new URLSearchParams(location.search);
-  let ZIEL = parseInt(p.get("ziel") || "500", 10);          // Ziel in Münzen
-  const TITEL = p.get("titel") || "🎯 MEIN ZIEL: BALKEN VOLLMACHEN!";
+  let ZIEL = parseInt(p.get("ziel") || "50", 10);           // Ziel = Anzahl Geschenke
+  const TITEL = p.get("titel") || "🎯 ZIELE";
   const NACH_ZIEL_VERDOPPELN = true;                          // Ziel erreicht -> neues Ziel = doppelt
   /* ========================================= */
 
@@ -58,20 +58,20 @@
   const heute = new Date().toISOString().slice(0,10);
   let stand = 0;
   try {
-    const s = JSON.parse(localStorage.getItem("muenzZiel") || "{}");
+    const s = JSON.parse(localStorage.getItem("geschenkZiel") || "{}");
     if (s.tag === heute) { stand = s.stand || 0; ZIEL = Math.max(ZIEL, s.ziel || ZIEL); }
   } catch (e) {}
 
-  function speichern(){ try { localStorage.setItem("muenzZiel", JSON.stringify({tag:heute, stand, ziel:ZIEL})); } catch(e){} }
+  function speichern(){ try { localStorage.setItem("geschenkZiel", JSON.stringify({tag:heute, stand, ziel:ZIEL})); } catch(e){} }
   function zeigen(){
     const pz = Math.min(100, Math.round(stand / ZIEL * 100));
     document.getElementById("fuellung").style.width = pz + "%";
     document.getElementById("prozent").textContent = pz + " %";
-    document.getElementById("zahl").textContent = stand.toLocaleString("de-DE") + " / " + ZIEL.toLocaleString("de-DE") + " 🪙";
+    document.getElementById("zahl").textContent = stand.toLocaleString("de-DE") + " / " + ZIEL.toLocaleString("de-DE") + " 🎁";
   }
   function plusZeigen(n){
     const el = document.getElementById("plus");
-    el.textContent = "+" + n + " 🪙"; el.classList.remove("zeigen"); void el.offsetWidth; el.classList.add("zeigen");
+    el.textContent = "+" + n + " 🎁"; el.classList.remove("zeigen"); void el.offsetWidth; el.classList.add("zeigen");
   }
   function muenzen(n){
     if (!n || n <= 0) return;
@@ -98,8 +98,7 @@
         // Serien-Geschenke (z. B. Rosen-Kombo) erst am Ende zählen
         if (g.giftType === 1 && g.repeatEnd === false) return;
         const anzahl = g.repeatCount || 1;
-        const wert = g.diamondCount || (g.gift && g.gift.diamond_count) || 0;
-        muenzen(wert * anzahl);
+        muenzen(anzahl);
       } catch(e){}
     };
     ws.onclose = () => setTimeout(verbinden,5000);
@@ -108,7 +107,7 @@
   verbinden();
 
   /* Test: ziel.html?test=1 zeigt zufällige Geschenke */
-  if (p.get("test") === "1") { stand = 0; setInterval(() => muenzen([1,5,30,99][Math.floor(Math.random()*4)]), 2500); }
+  if (p.get("test") === "1") { stand = 0; setInterval(() => muenzen([1,1,2,5][Math.floor(Math.random()*4)]), 2500); }
   /* Zurücksetzen: ziel.html?reset=1 */
   if (p.get("reset") === "1") { stand = 0; speichern(); zeigen(); }
 </script>
